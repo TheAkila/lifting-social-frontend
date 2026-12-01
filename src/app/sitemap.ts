@@ -37,6 +37,9 @@ const staticRoutes: { path: string; changeFrequency: SitemapEntry['changeFrequen
   { path: '/events', changeFrequency: 'weekly', priority: 0.9 },
   { path: '/live', changeFrequency: 'daily', priority: 0.8 },
 
+  // Articles
+  { path: '/articles', changeFrequency: 'daily', priority: 0.8 },
+
   // Sports media
   { path: '/sports-media', changeFrequency: 'weekly', priority: 0.8 },
   { path: '/sports-media/live-events', changeFrequency: 'weekly', priority: 0.7 },
@@ -95,10 +98,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }))
 
   // Fetch dynamic data in parallel; never let one failure tank the sitemap
-  const [products, events, coaches] = await Promise.all([
+  const [products, events, coaches, articles] = await Promise.all([
     safeFetch<any>('/products'),
     safeFetch<any>('/events'),
     safeFetch<any>('/coaches'),
+    safeFetch<any>('/articles?limit=50'),
   ])
 
   const productEntries: MetadataRoute.Sitemap = products.flatMap((p) => {
@@ -144,5 +148,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     return [entry]
   })
 
-  return [...staticEntries, ...productEntries, ...eventEntries, ...coachEntries]
+  const articleEntries: MetadataRoute.Sitemap = articles.flatMap((a) => {
+    const slug = a?.slug
+    if (!slug) return []
+    const entry: SitemapEntry = {
+      url: `${SITE_URL}/articles/${slug}`,
+      lastModified: pickDate(a?.updated_at ?? a?.published_at),
+      changeFrequency: 'monthly',
+      priority: 0.6,
+    }
+    return [entry]
+  })
+
+  return [...staticEntries, ...productEntries, ...eventEntries, ...coachEntries, ...articleEntries]
 }

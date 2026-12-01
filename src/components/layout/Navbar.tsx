@@ -16,6 +16,7 @@ const mainNavLinks = [
   { name: 'Shop', href: '/shop' },
   { name: 'Coaching', href: '/coaching' },
   { name: 'Media', href: '/sports-media' },
+  { name: 'Articles', href: '/articles' },
   { name: 'Events', href: '/events' },
 ]
 
