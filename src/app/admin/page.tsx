@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { FaBox, FaNewspaper, FaChartBar, FaCalendar, FaRss, FaShoppingCart, FaStar, FaHeart, FaDollarSign, FaImages, FaGift, FaPhotoVideo, FaUserTie } from 'react-icons/fa'
+import { FaBox, FaNewspaper, FaChartBar, FaCalendar, FaRss, FaShoppingCart, FaStar, FaHeart, FaDollarSign, FaImages, FaGift, FaPhotoVideo, FaUserTie, FaLayerGroup } from 'react-icons/fa'
 import api from '@/lib/api'
 
 interface ShopStats {
@@ -226,6 +226,36 @@ export default function AdminDashboard() {
                 <div>
                   <h3 className="text-lg font-semibold text-gray-900">Gallery</h3>
                   <p className="text-gray-600 text-sm">Manage images</p>
+                </div>
+              </div>
+            </div>
+          </Link>
+
+          {/* Articles Card */}
+          <Link href="/admin/articles">
+            <div className="bg-white rounded-[12px] p-6 hover:bg-gray-50 transition-colors cursor-pointer border border-gray-200 shadow-sm">
+              <div className="flex items-center space-x-4">
+                <div className="w-14 h-14 rounded-[10px] bg-sky-500/10 flex items-center justify-center">
+                  <FaNewspaper className="text-xl text-sky-600" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900">Articles</h3>
+                  <p className="text-gray-600 text-sm">Facebook sync & review queue</p>
+                </div>
+              </div>
+            </div>
+          </Link>
+
+          {/* Media Galleries Card */}
+          <Link href="/admin/media-galleries">
+            <div className="bg-white rounded-[12px] p-6 hover:bg-gray-50 transition-colors cursor-pointer border border-gray-200 shadow-sm">
+              <div className="flex items-center space-x-4">
+                <div className="w-14 h-14 rounded-[10px] bg-rose-500/10 flex items-center justify-center">
+                  <FaLayerGroup className="text-xl text-rose-600" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900">Media Galleries</h3>
+                  <p className="text-gray-600 text-sm">Gallery links & captions</p>
                 </div>
               </div>
             </div>
