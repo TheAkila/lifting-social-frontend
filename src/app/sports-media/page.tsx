@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { useEffect, useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { ArrowRight, Camera, Video, ExternalLink, Images } from 'lucide-react'
 
 interface GalleryImage {
@@ -24,6 +24,7 @@ interface MediaGallery {
   id: string
   title: string
   link: string
+  cover_image_url: string | null
   captions: MediaGalleryCaption[]
 }
 
@@ -44,7 +45,6 @@ export default function SportsMediaPage() {
   }>({ photography: null, events: null })
 
   const [galleries, setGalleries] = useState<MediaGallery[]>([])
-  const [activeGalleryId, setActiveGalleryId] = useState<string | null>(null)
 
   useEffect(() => {
     ;(async () => {
@@ -93,14 +93,11 @@ export default function SportsMediaPage() {
         if (!response.ok) throw new Error('Failed to fetch')
         const list: MediaGallery[] = await response.json()
         setGalleries(Array.isArray(list) ? list : [])
-        if (Array.isArray(list) && list.length > 0) setActiveGalleryId(list[0].id)
       } catch (err) {
         console.warn('Media galleries fetch failed', err)
       }
     })()
   }, [])
-
-  const activeGallery = galleries.find((g) => g.id === activeGalleryId) || null
 
   return (
     <main className="min-h-screen bg-white">
@@ -162,61 +159,66 @@ export default function SportsMediaPage() {
             </p>
           </motion.div>
 
-          {/* Gallery nav */}
-          <div className="flex flex-wrap justify-center gap-2 mb-8">
-            {galleries.map((gallery) => (
-              <button
+          {/* Gallery nav cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {galleries.map((gallery, index) => (
+              <motion.div
                 key={gallery.id}
-                onClick={() => setActiveGalleryId(gallery.id)}
-                className={`px-4 py-1.5 rounded-badge text-xs sm:text-sm font-semibold uppercase tracking-wide transition-colors ${
-                  activeGalleryId === gallery.id
-                    ? 'bg-zinc-900 text-white'
-                    : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
-                }`}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.4, delay: index * 0.05 }}
+                className="bg-white rounded-2xl overflow-hidden border border-zinc-100 shadow-soft flex flex-col"
               >
-                {gallery.title}
-              </button>
+                {/* Cover — YouTube thumbnail ratio (16:9) */}
+                <div className="relative aspect-video bg-zinc-100">
+                  {gallery.cover_image_url ? (
+                    <Image
+                      src={gallery.cover_image_url}
+                      alt={gallery.title}
+                      fill
+                      sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                      className="object-cover"
+                    />
+                  ) : (
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <Images className="w-10 h-10 text-zinc-300" />
+                    </div>
+                  )}
+                </div>
+
+                <div className="p-5 sm:p-6 flex flex-col flex-grow">
+                  <h3 className="font-display text-lg font-bold text-zinc-900 mb-3">{gallery.title}</h3>
+
+                  {gallery.captions.length > 0 && (
+                    <ul className="space-y-3 mb-5 flex-grow">
+                      {gallery.captions.map((c) => (
+                        <li key={c.id} className="flex gap-2.5">
+                          <Images className="w-4 h-4 mt-0.5 text-zinc-300 shrink-0" />
+                          <div>
+                            <p className="font-semibold text-sm text-zinc-900">{c.caption}</p>
+                            {c.sub_content && (
+                              <p className="text-sm text-zinc-500 mt-0.5 leading-relaxed">{c.sub_content}</p>
+                            )}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  <a
+                    href={gallery.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 px-5 py-2.5 border border-zinc-200 text-zinc-700 rounded-lg text-sm font-semibold hover:bg-zinc-50 hover:border-zinc-300 transition-colors mt-auto"
+                  >
+                    Go to Album
+                    <ExternalLink className="w-4 h-4" />
+                  </a>
+                </div>
+              </motion.div>
             ))}
           </div>
-
-          <AnimatePresence mode="wait">
-            {activeGallery && (
-              <motion.div
-                key={activeGallery.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.25 }}
-                className="bg-white rounded-2xl border border-zinc-100 shadow-soft p-5 sm:p-8"
-              >
-                {activeGallery.captions.length > 0 && (
-                  <ul className="space-y-4 mb-6">
-                    {activeGallery.captions.map((c) => (
-                      <li key={c.id} className="flex gap-3">
-                        <Images className="w-4 h-4 mt-1 text-zinc-300 shrink-0" />
-                        <div>
-                          <p className="font-semibold text-sm sm:text-base text-zinc-900">{c.caption}</p>
-                          {c.sub_content && (
-                            <p className="text-sm text-zinc-500 mt-0.5 leading-relaxed">{c.sub_content}</p>
-                          )}
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-
-                <a
-                  href={activeGallery.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-zinc-900 text-white rounded-lg text-sm font-semibold hover:bg-zinc-800 transition-colors"
-                >
-                  View Gallery
-                  <ExternalLink className="w-4 h-4" />
-                </a>
-              </motion.div>
-            )}
-          </AnimatePresence>
         </section>
       )}
     </main>

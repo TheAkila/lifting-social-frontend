@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, Trash2, Loader2, ArrowUp, ArrowDown, ExternalLink, Pencil } from 'lucide-react'
+import Image from 'next/image'
+import { Plus, Trash2, Loader2, ArrowUp, ArrowDown, ExternalLink, Pencil, Image as ImageIcon } from 'lucide-react'
 import api from '@/lib/api'
 
 interface Caption {
@@ -17,10 +18,17 @@ interface Gallery {
   link: string
   is_active: boolean
   order_number: number
+  cover_image_url: string | null
   captions: Caption[]
 }
 
-const emptyForm = { title: '', link: '', is_active: true, captions: [{ caption: '', sub_content: '' }] as Caption[] }
+const emptyForm = {
+  title: '',
+  link: '',
+  is_active: true,
+  cover_image_url: null as string | null,
+  captions: [{ caption: '', sub_content: '' }] as Caption[],
+}
 
 export default function AdminMediaGalleriesPage() {
   const router = useRouter()
@@ -34,6 +42,7 @@ export default function AdminMediaGalleriesPage() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState(emptyForm)
   const [submitting, setSubmitting] = useState(false)
+  const [coverUploading, setCoverUploading] = useState(false)
 
   useEffect(() => {
     const userData = sessionStorage.getItem('userData') || localStorage.getItem('userData')
@@ -81,9 +90,37 @@ export default function AdminMediaGalleriesPage() {
       title: gallery.title,
       link: gallery.link,
       is_active: gallery.is_active,
+      cover_image_url: gallery.cover_image_url,
       captions: gallery.captions.length > 0 ? gallery.captions.map((c) => ({ caption: c.caption, sub_content: c.sub_content || '' })) : [{ caption: '', sub_content: '' }],
     })
     setFormOpen(true)
+  }
+
+  const handleCoverUpload = async (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      setError('Please upload an image file (PNG, JPG, GIF, WebP)')
+      return
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setError('File size must be less than 10MB')
+      return
+    }
+    try {
+      setCoverUploading(true)
+      setError('')
+      const formData = new FormData()
+      formData.append('file', file)
+      formData.append('category', 'Other')
+      formData.append('title', `${form.title || 'Gallery'} cover`)
+      const res = await api.post('/uploads', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+      setForm((prev) => ({ ...prev, cover_image_url: res.data.url }))
+    } catch (err: any) {
+      setError(err?.response?.data?.message || 'Cover upload failed')
+    } finally {
+      setCoverUploading(false)
+    }
   }
 
   const updateCaption = (index: number, field: 'caption' | 'sub_content', value: string) => {
@@ -113,6 +150,7 @@ export default function AdminMediaGalleriesPage() {
         title: form.title,
         link: form.link,
         is_active: form.is_active,
+        cover_image_url: form.cover_image_url,
         captions: form.captions.filter((c) => c.caption.trim()),
       }
       if (editingId) {
@@ -240,6 +278,16 @@ export default function AdminMediaGalleriesPage() {
                         </button>
                       </div>
 
+                      <div className="relative w-20 aspect-video shrink-0 rounded-lg overflow-hidden bg-zinc-100">
+                        {gallery.cover_image_url ? (
+                          <Image src={gallery.cover_image_url} alt="" fill className="object-cover" sizes="80px" />
+                        ) : (
+                          <div className="absolute inset-0 flex items-center justify-center text-zinc-300">
+                            <ImageIcon className="w-4 h-4" />
+                          </div>
+                        )}
+                      </div>
+
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="font-semibold text-zinc-900">{gallery.title}</h3>
@@ -313,6 +361,40 @@ export default function AdminMediaGalleriesPage() {
             </h3>
 
             <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wide text-zinc-500 mb-1.5">
+                  Cover Photo <span className="text-zinc-400 normal-case font-normal">(YouTube thumbnail ratio, 16:9)</span>
+                </label>
+                <div className="relative aspect-video rounded-lg overflow-hidden bg-zinc-100 mb-2">
+                  {form.cover_image_url ? (
+                    <Image src={form.cover_image_url} alt="Cover" fill className="object-cover" sizes="400px" />
+                  ) : (
+                    <div className="absolute inset-0 flex items-center justify-center text-zinc-300">
+                      <ImageIcon className="w-8 h-8" />
+                    </div>
+                  )}
+                  {coverUploading && (
+                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                      <Loader2 className="w-5 h-5 text-white animate-spin" />
+                    </div>
+                  )}
+                </div>
+                <input
+                  type="file"
+                  accept="image/*"
+                  disabled={coverUploading}
+                  onChange={(e) => e.target.files?.[0] && handleCoverUpload(e.target.files[0])}
+                  className="hidden"
+                  id="gallery-cover-upload"
+                />
+                <label
+                  htmlFor="gallery-cover-upload"
+                  className="block text-center py-2 text-sm font-semibold text-zinc-700 border border-zinc-200 rounded-lg hover:bg-zinc-50 cursor-pointer transition-colors"
+                >
+                  {form.cover_image_url ? 'Replace cover' : 'Upload cover'}
+                </label>
+              </div>
+
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wide text-zinc-500 mb-1.5">
                   Title <span className="text-zinc-400 normal-case font-normal">(shown in the nav tab)</span>
