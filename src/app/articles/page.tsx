@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { motion } from 'framer-motion'
-import { Search, Newspaper } from 'lucide-react'
+import { Newspaper } from 'lucide-react'
 import api from '@/lib/api'
 
 interface Article {
@@ -18,16 +18,6 @@ interface Article {
   published_at: string
   featured?: boolean
 }
-
-const CATEGORIES = [
-  'Weightlifting News',
-  'Competitions',
-  'Athlete Stories',
-  'National Achievements',
-  'International Weightlifting',
-  'Events',
-  'Lifting Social Updates',
-]
 
 const LIMIT = 12
 
@@ -78,8 +68,6 @@ function ArticleCard({ article }: { article: Article }) {
 export default function ArticlesPage() {
   const [articles, setArticles] = useState<Article[]>([])
   const [loading, setLoading] = useState(true)
-  const [category, setCategory] = useState<string | null>(null)
-  const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
 
@@ -88,8 +76,6 @@ export default function ArticlesPage() {
     setLoading(true)
 
     const params = new URLSearchParams({ page: String(page), limit: String(LIMIT) })
-    if (category) params.set('category', category)
-    if (search) params.set('search', search)
 
     api
       .get(`/articles?${params.toString()}`, { headers: { 'X-Suppress-Global-Error': '1' } })
@@ -111,10 +97,9 @@ export default function ArticlesPage() {
     return () => {
       active = false
     }
-  }, [category, search, page])
+  }, [page])
 
-  const isFirstUnfilteredPage = page === 1 && !category && !search
-  const featured = isFirstUnfilteredPage ? articles[0] : null
+  const featured = page === 1 ? articles[0] : null
   const gridArticles = featured ? articles.slice(1) : articles
   const totalPages = Math.max(1, Math.ceil(total / LIMIT))
 
@@ -140,49 +125,6 @@ export default function ArticlesPage() {
       </section>
 
       <section className="container mx-auto px-4 py-10 sm:py-14 max-w-6xl">
-        {/* Search */}
-        <div className="relative max-w-md mx-auto mb-5">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
-          <input
-            value={search}
-            onChange={(e) => {
-              setPage(1)
-              setSearch(e.target.value)
-            }}
-            placeholder="Search articles..."
-            className="w-full pl-10 pr-4 py-2.5 text-sm border border-zinc-200 rounded-lg focus:outline-none focus:border-zinc-900 transition-colors"
-          />
-        </div>
-
-        {/* Category filter chips */}
-        <div className="flex flex-wrap justify-center gap-2 mb-10">
-          <button
-            onClick={() => {
-              setPage(1)
-              setCategory(null)
-            }}
-            className={`px-4 py-1.5 rounded-badge text-xs font-semibold uppercase tracking-wide transition-colors ${
-              !category ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
-            }`}
-          >
-            All
-          </button>
-          {CATEGORIES.map((c) => (
-            <button
-              key={c}
-              onClick={() => {
-                setPage(1)
-                setCategory(c)
-              }}
-              className={`px-4 py-1.5 rounded-badge text-xs font-semibold uppercase tracking-wide transition-colors ${
-                category === c ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
-              }`}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
-
         {loading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
             {Array.from({ length: 6 }).map((_, i) => (
