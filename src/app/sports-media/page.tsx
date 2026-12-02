@@ -32,15 +32,15 @@ interface ServiceCardProps {
   eyebrow: string
   title: string
   description: string
-  image: GalleryImage | null
+  image: string | null
   icon: React.ReactNode
   delay?: number
 }
 
 export default function SportsMediaPage() {
   const [coverImages, setCoverImages] = useState<{
-    photography: GalleryImage | null
-    events: GalleryImage | null
+    photography: string | null
+    events: string | null
   }>({ photography: null, events: null })
 
   const [galleries, setGalleries] = useState<MediaGallery[]>([])
@@ -48,21 +48,39 @@ export default function SportsMediaPage() {
 
   useEffect(() => {
     ;(async () => {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL
+      if (!apiUrl) return
+
+      // Explicit covers set by admin take priority; fall back to an
+      // auto-picked image from the tagged gallery collection.
+      let photography: string | null = null
+      let events: string | null = null
+
       try {
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL
-        if (!apiUrl) return
         const response = await fetch(`${apiUrl}/gallery?limit=100`)
-        if (!response.ok) throw new Error('Failed to fetch')
-        const json = await response.json()
-        const images = json.data || json
-        const list: GalleryImage[] = Array.isArray(images) ? images : []
-        const photographyImage =
-          list.find((img) => ['Competition', 'Training', 'Moments'].includes(img.category)) || null
-        const eventsImage = list.find((img) => img.category === 'Events') || null
-        setCoverImages({ photography: photographyImage, events: eventsImage })
+        if (response.ok) {
+          const json = await response.json()
+          const images = json.data || json
+          const list: GalleryImage[] = Array.isArray(images) ? images : []
+          photography = list.find((img) => ['Competition', 'Training', 'Moments'].includes(img.category))?.image_url || null
+          events = list.find((img) => img.category === 'Events')?.image_url || null
+        }
       } catch (err) {
         console.warn('Sports media covers fetch failed', err)
       }
+
+      try {
+        const settingsResponse = await fetch(`${apiUrl}/media-page-settings`)
+        if (settingsResponse.ok) {
+          const settings = await settingsResponse.json()
+          if (settings.photography_cover_url) photography = settings.photography_cover_url
+          if (settings.events_cover_url) events = settings.events_cover_url
+        }
+      } catch (err) {
+        console.warn('Media page settings fetch failed', err)
+      }
+
+      setCoverImages({ photography, events })
     })()
   }, [])
 
@@ -226,13 +244,13 @@ function ServiceCard({
         href={href}
         className="bg-white rounded-2xl overflow-hidden border border-zinc-100 shadow-soft hover:shadow-card-hover transition-all duration-350 hover:-translate-y-1 h-full flex flex-col"
       >
-        {/* Cover */}
-        <div className="relative aspect-[16/10] bg-zinc-900 overflow-hidden">
+        {/* Cover — YouTube thumbnail ratio (16:9) */}
+        <div className="relative aspect-video bg-zinc-900 overflow-hidden">
           {image ? (
             <>
               <Image
-                src={image.image_url}
-                alt={image.alt_text || title}
+                src={image}
+                alt={title}
                 fill
                 sizes="(min-width: 640px) 50vw, 100vw"
                 className="object-cover group-hover:scale-[1.03] transition-transform duration-500"
